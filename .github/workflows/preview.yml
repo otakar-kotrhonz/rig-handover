@@ -1,0 +1,42 @@
+# Plan morning-digest § 3/§ 4 · ADR 0003. Puts one HTML file on GitHub Pages without committing it:
+# the page arrives as a workflow input (gzip + base64), so no preview ever lands in the repo.
+# Upload over the same link by running it again. Driven by scripts/preview.sh.
+name: preview
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "File name on the site, e.g. digest-2026-10-28.html"
+        required: true
+      page:
+        description: "The HTML file, gzip + base64"
+        required: true
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Unpack the page
+        run: |
+          case "$NAME" in *[!A-Za-z0-9._-]*|'') echo "bad name" >&2; exit 1;; esac
+          mkdir site
+          printf '%s' "$PAGE" | base64 -d | gunzip > "site/$NAME"
+          ls -l site
+        env:
+          NAME: ${{ inputs.name }}
+          PAGE: ${{ inputs.page }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+          retention-days: 1
+      - id: deploy
+        uses: actions/deploy-pages@v4
