@@ -34,6 +34,8 @@ export type Night = {
   night: string;
   /** Sorted by job. Empty when the file is empty: the page says "nothing ran". */
   rows: DigestRow[];
+  /** Parsed lines by status, for the board's ok / retry / fail counts. */
+  counts: Record<RunStatus, number>;
   /** Lines that did not parse. Counted, never thrown. */
   badLines: number;
 };
